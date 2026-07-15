@@ -1,0 +1,11 @@
+{
+	"id": "file-open-in-new-tab-button",
+	"name": "File Open in New Tab Button",
+	"version": "1.0.0",
+	"minAppVersion": "1.5.0",
+	"description": "Adds hover buttons to file explorer items for opening Markdown files in tabs and supported attachments in default apps.",
+	"author": "zhangyueyork",
+	"authorUrl": "https://github.com/zhangyueyork",
+	"isDesktopOnly": true
+}
+

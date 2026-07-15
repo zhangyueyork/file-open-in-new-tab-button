@@ -1,0 +1,47 @@
+.file-open-action-button-host {
+	display: flex;
+	align-items: center;
+	min-width: 0;
+}
+
+.file-open-action-button-host > .nav-file-title-content {
+	flex: 1 1 auto;
+	min-width: 0;
+}
+
+.file-open-action-button {
+	display: inline-flex;
+	flex: 0 0 auto;
+	align-items: center;
+	justify-content: center;
+	width: 22px;
+	height: 22px;
+	margin-inline-start: auto;
+	padding: 3px;
+	border: 0;
+	border-radius: var(--radius-s);
+	background: transparent;
+	color: var(--nav-item-color);
+	opacity: 0;
+	pointer-events: none;
+	cursor: pointer;
+	z-index: 1;
+}
+
+.file-open-action-button-host:hover > .file-open-action-button,
+.file-open-action-button-host:focus-within > .file-open-action-button {
+	opacity: 1;
+	pointer-events: auto;
+}
+
+.file-open-action-button:hover,
+.file-open-action-button:focus-visible {
+	background: var(--background-modifier-hover);
+	color: var(--nav-item-color-hover);
+}
+
+.file-open-action-button svg {
+	width: 15px;
+	height: 15px;
+}
+

@@ -16,11 +16,11 @@ export function shouldShowExternalOpenButton(
 	extension: string,
 	settings: FileOpenButtonSettings,
 ): boolean {
-	if (!settings.enableExternalOpen) {
+	const normalizedExtension = extension.toLowerCase();
+	if (normalizedExtension === 'md') {
 		return false;
 	}
 
-	const normalizedExtension = extension.toLowerCase();
 	if (normalizedExtension === 'pdf') {
 		return settings.enablePdf;
 	}
@@ -36,7 +36,9 @@ export function shouldShowExternalOpenButton(
 		return settings.enableAudio;
 	}
 
-	return (
-		VIDEO_EXTENSIONS.has(normalizedExtension) && settings.enableVideo
-	);
+	if (VIDEO_EXTENSIONS.has(normalizedExtension)) {
+		return settings.enableVideo;
+	}
+
+	return settings.enableOtherFiles;
 }

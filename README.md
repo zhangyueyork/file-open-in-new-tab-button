@@ -15,10 +15,9 @@ An Obsidian desktop plugin that adds focused hover actions to files in the file 
 - Markdown button: enabled.
 - Reuse an existing tab: enabled.
 - Activate a new tab: enabled.
-- Attachment button: disabled.
-- Attachment category defaults: PDF, images, and SVG enabled; audio and video disabled.
+- Attachment category defaults: PDF, images, and SVG enabled; audio, video, and other files disabled.
 
-The attachment master switch must be enabled before its selected categories appear in the file explorer. Office documents and archives are intentionally excluded because Obsidian already delegates them to the operating system.
+Each attachment category is independent. “Other files” covers Office documents, archives, Canvas, Excalidraw, extensionless files, and unknown formats that are not included in the five explicit categories.
 
 ## Supported attachment extensions
 
@@ -27,6 +26,7 @@ The attachment master switch must be enabled before its selected categories appe
 - SVG: `svg`
 - Audio: `flac`, `m4a`, `mp3`, `ogg`, `wav`
 - Video: `mkv`, `mov`, `mp4`, `ogv`, `webm`
+- Other files: every remaining non-Markdown file type
 
 ## Manual installation
 

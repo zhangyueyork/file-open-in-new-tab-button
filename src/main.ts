@@ -3,7 +3,9 @@ import { FileButtonController } from './file-button-controller';
 import { FileOpenButtonSettingTab } from './settings-tab';
 import {
 	DEFAULT_SETTINGS,
+	resolveSettings,
 	type FileOpenButtonSettings,
+	type StoredFileOpenButtonSettings,
 } from './settings';
 
 export default class FileOpenInNewTabButtonPlugin extends Plugin {
@@ -43,10 +45,9 @@ export default class FileOpenInNewTabButtonPlugin extends Plugin {
 	}
 
 	private async loadSettings(): Promise<void> {
-		const savedSettings = (await this.loadData()) as Partial<
-			FileOpenButtonSettings
-		> | null;
-		this.settings = { ...DEFAULT_SETTINGS, ...savedSettings };
+		const savedSettings = (await this.loadData()) as
+			| StoredFileOpenButtonSettings
+			| null;
+		this.settings = resolveSettings(savedSettings);
 	}
 }
-

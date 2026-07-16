@@ -150,3 +150,28 @@ Alternatives considered:
 | Absolutely position the action button | Keep a smaller inline flex item | Guarantees the button cannot participate in row height calculation. |
 | Reserve title space with inline-end padding | Let the button overlap long names | Preserves readability without changing vertical geometry. |
 | Add `enableSvg`, default enabled | Keep SVG under images; default disabled | Gives the requested independent control while preserving upgrade behavior. |
+
+## Independent attachment categories and other files
+
+### Understanding summary
+
+- PDF, image, SVG, audio, and video are independent categories rather than children of a master attachment switch.
+- Their toggles must remain interactive regardless of every other category's state.
+- The former attachment switch becomes an “other files” category for every remaining non-Markdown file type.
+- Markdown keeps its dedicated new-tab action, and folders remain undecorated.
+- Defaults remain PDF, images, and SVG enabled; audio, video, and other files disabled.
+- Classification remains on demand during hover or focus, with no file-tree scan, content read, or network access.
+
+### Final design
+
+Replace `enableExternalOpen` with `enableOtherFiles`. Loading settings migrates the legacy value only when the new field is absent, while subsequent saves contain only the new schema. The setting page lists the five explicit categories and then “其他文件”; none of these toggles is disabled by another toggle.
+
+The classifier handles Markdown as excluded, then the five named categories, and finally returns `enableOtherFiles` for any remaining extension, including extensionless files. The file button controller continues to exclude folders by resolving only `TFile` rows.
+
+### Decision log
+
+| Decision | Alternatives | Reason |
+| --- | --- | --- |
+| Add `enableOtherFiles` and migrate the legacy key | Reuse `enableExternalOpen` | Makes the persisted setting match its actual meaning and avoids future confusion. |
+| Treat other files as the classifier fallback | Maintain an extension allowlist | Correctly includes Office, archives, Canvas, Excalidraw, and unknown formats. |
+| Keep every category toggle interactive | Disable categories behind another switch | Matches the independent category model and prevents misleading theme-dependent disabled states. |

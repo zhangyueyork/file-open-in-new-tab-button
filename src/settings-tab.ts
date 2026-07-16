@@ -42,18 +42,6 @@ export class FileOpenButtonSettingTab extends PluginSettingTab {
 
 		new Setting(containerEl).setName('默认应用').setHeading();
 
-		new Setting(containerEl)
-			.setName('为附件显示按钮')
-			.setDesc('在文件列表中显示“使用默认应用打开”按钮。')
-			.addToggle((toggle) => {
-				toggle
-					.setValue(this.plugin.settings.enableExternalOpen)
-					.onChange(async (value) => {
-						await this.plugin.updateSettings({ enableExternalOpen: value });
-						this.display();
-					});
-			});
-
 		this.addAttachmentToggle(
 			'PDF',
 			'为 PDF 文件显示按钮。',
@@ -79,6 +67,11 @@ export class FileOpenButtonSettingTab extends PluginSettingTab {
 			'支持 MP4、WebM、MOV、MKV 和 OGV。',
 			'enableVideo',
 		);
+		this.addAttachmentToggle(
+			'其他文件',
+			'为 Office、压缩包、Canvas、Excalidraw 及未知格式等其他文件显示按钮。',
+			'enableOtherFiles',
+		);
 	}
 
 	private addAttachmentToggle(
@@ -89,7 +82,8 @@ export class FileOpenButtonSettingTab extends PluginSettingTab {
 			| 'enableImages'
 			| 'enableSvg'
 			| 'enableAudio'
-			| 'enableVideo',
+			| 'enableVideo'
+			| 'enableOtherFiles',
 	): void {
 		new Setting(this.containerEl)
 			.setName(name)
@@ -97,7 +91,6 @@ export class FileOpenButtonSettingTab extends PluginSettingTab {
 			.addToggle((toggle) => {
 				toggle
 					.setValue(this.plugin.settings[key])
-					.setDisabled(!this.plugin.settings.enableExternalOpen)
 					.onChange(async (value) => {
 						await this.plugin.updateSettings({ [key]: value });
 					});

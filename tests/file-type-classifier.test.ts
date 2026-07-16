@@ -3,14 +3,16 @@ import { shouldShowExternalOpenButton } from '../src/file-type-classifier';
 import { DEFAULT_SETTINGS } from '../src/settings';
 
 describe('shouldShowExternalOpenButton', () => {
-	it('keeps all attachment buttons disabled behind the master switch', () => {
-		expect(shouldShowExternalOpenButton('pdf', DEFAULT_SETTINGS)).toBe(false);
-		expect(shouldShowExternalOpenButton('png', DEFAULT_SETTINGS)).toBe(false);
-		expect(shouldShowExternalOpenButton('svg', DEFAULT_SETTINGS)).toBe(false);
+	it('uses independent category defaults', () => {
+		expect(shouldShowExternalOpenButton('pdf', DEFAULT_SETTINGS)).toBe(true);
+		expect(shouldShowExternalOpenButton('png', DEFAULT_SETTINGS)).toBe(true);
+		expect(shouldShowExternalOpenButton('svg', DEFAULT_SETTINGS)).toBe(true);
+		expect(shouldShowExternalOpenButton('mp3', DEFAULT_SETTINGS)).toBe(false);
+		expect(shouldShowExternalOpenButton('xlsx', DEFAULT_SETTINGS)).toBe(false);
 	});
 
 	it('supports independently configurable attachment categories', () => {
-		const settings = { ...DEFAULT_SETTINGS, enableExternalOpen: true };
+		const settings = { ...DEFAULT_SETTINGS };
 
 		expect(shouldShowExternalOpenButton('PDF', settings)).toBe(true);
 		expect(shouldShowExternalOpenButton('webp', settings)).toBe(true);
@@ -28,7 +30,7 @@ describe('shouldShowExternalOpenButton', () => {
 	});
 
 	it('controls SVG independently from other image files', () => {
-		const settings = { ...DEFAULT_SETTINGS, enableExternalOpen: true };
+		const settings = { ...DEFAULT_SETTINGS };
 
 		expect(
 			shouldShowExternalOpenButton('svg', {
@@ -54,5 +56,21 @@ describe('shouldShowExternalOpenButton', () => {
 				enableSvg: false,
 			}),
 		).toBe(true);
+	});
+
+	it('uses the other-files setting only as a fallback', () => {
+		const settings = { ...DEFAULT_SETTINGS, enableOtherFiles: true };
+
+		expect(shouldShowExternalOpenButton('xlsx', settings)).toBe(true);
+		expect(shouldShowExternalOpenButton('zip', settings)).toBe(true);
+		expect(shouldShowExternalOpenButton('canvas', settings)).toBe(true);
+		expect(shouldShowExternalOpenButton('', settings)).toBe(true);
+		expect(
+			shouldShowExternalOpenButton('mp3', {
+				...settings,
+				enableAudio: false,
+			}),
+		).toBe(false);
+		expect(shouldShowExternalOpenButton('md', settings)).toBe(false);
 	});
 });

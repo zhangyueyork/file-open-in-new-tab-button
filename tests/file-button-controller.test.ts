@@ -127,7 +127,7 @@ describe('FileButtonController', () => {
 		]);
 		const settings = {
 			...DEFAULT_SETTINGS,
-			enableExternalOpen: true,
+			enablePdf: true,
 		};
 		const controller = new FileButtonController(app, () => settings);
 

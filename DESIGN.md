@@ -67,3 +67,33 @@ Alternatives considered:
 | Enable PDF and images as category defaults | Enable every category | Matches the primary use case while keeping audio and video opt-in. |
 | Reconcile mutation targets and attributes | Watch added nodes only | Prevents intermittent missing buttons after file explorer rerenders. |
 
+## v1.0.1 reliability fix
+
+### Understanding summary
+
+- Fix the renderer freeze caused by the observer reacting to its own class writes.
+- Preserve Markdown and attachment actions, settings, and defaults.
+- Keep attribute observation so delayed or rerendered file rows are still recovered.
+- Support the current vault scale of roughly 934 files and 162 enabled attachment actions.
+- Recreate the deleted plugin directory only after the fix passes validation.
+- Release the compatible fix as v1.0.1 without adding features.
+
+### Assumptions
+
+- Obsidian remains closed while the installed plugin is replaced.
+- DOM reconciliation must not write a class when the requested state already exists.
+- No polling, delayed full-tree scans, or observer suspension is needed for this focused fix.
+
+### Final design
+
+Make row reconciliation strictly idempotent. Remove the action button only when it exists, remove the host class only when present, and add the host class only when absent. A correct existing button also restores a missing host class without replacing the button. Keep the current child, `class`, and `data-path` observation behavior.
+
+Add regression coverage that spies on `DOMTokenList.remove` during a settings refresh of an unsupported file row. The refresh must perform no class removal when the host class is already absent. Also verify that an externally removed host class is restored once while retaining the existing button.
+
+### Decision log
+
+| Decision | Alternatives | Reason |
+| --- | --- | --- |
+| Use guarded, idempotent class writes | Pause and reconnect observers | Fixes the root cause with fewer moving parts and no observation gap. |
+| Keep class observation | Observe only child additions and `data-path` | Preserves recovery for delayed class assignment and theme/plugin rerenders. |
+| Add focused mutation regression tests | Add timing, debounce, or full-tree stress logic | Directly covers the failure without introducing unrelated complexity. |

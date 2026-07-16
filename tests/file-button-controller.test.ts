@@ -129,6 +129,51 @@ describe('FileButtonController', () => {
 		});
 	});
 
+	it('does not rewrite a missing host class for unsupported rows', () => {
+		const root = document.createElement('div');
+		const row = createFileRow('files/data.xlsx');
+		root.append(row);
+		document.body.append(root);
+		const controller = new FileButtonController(
+			createApp(root, [new TFile('files/data.xlsx')]),
+			() => DEFAULT_SETTINGS,
+		);
+		controller.start();
+		const tokenListPrototype = Object.getPrototypeOf(
+			row.classList,
+		) as DOMTokenList;
+		const removeSpy = vi
+			.spyOn(tokenListPrototype, 'remove')
+			.mockImplementation(() => undefined);
+
+		controller.refreshButtons();
+
+		expect(removeSpy).not.toHaveBeenCalled();
+		removeSpy.mockRestore();
+		controller.stop();
+	});
+
+	it('restores a missing host class once without replacing the button', async () => {
+		const root = document.createElement('div');
+		const row = createFileRow('notes/example.md');
+		root.append(row);
+		document.body.append(root);
+		const controller = new FileButtonController(
+			createApp(root, [new TFile('notes/example.md')]),
+			() => DEFAULT_SETTINGS,
+		);
+		controller.start();
+		const button = row.querySelector('.file-open-action-button');
+
+		row.classList.remove('file-open-action-button-host');
+
+		await vi.waitFor(() => {
+			expect(row.classList.contains('file-open-action-button-host')).toBe(true);
+		});
+		expect(row.querySelector('.file-open-action-button')).toBe(button);
+		controller.stop();
+	});
+
 	it('decorates rows after delayed path assignment', async () => {
 		const root = document.createElement('div');
 		const row = createFileRow();

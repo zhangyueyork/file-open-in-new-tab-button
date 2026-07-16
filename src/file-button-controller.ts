@@ -144,17 +144,28 @@ export class FileButtonController {
 		);
 
 		if (!action) {
-			currentButton?.remove();
-			row.classList.remove(HOST_CLASS);
+			if (currentButton) {
+				currentButton.remove();
+			}
+			if (row.classList.contains(HOST_CLASS)) {
+				row.classList.remove(HOST_CLASS);
+			}
 			return;
 		}
 
 		if (currentButton?.dataset.action === action) {
+			if (!row.classList.contains(HOST_CLASS)) {
+				row.classList.add(HOST_CLASS);
+			}
 			return;
 		}
 
-		currentButton?.remove();
-		row.classList.add(HOST_CLASS);
+		if (currentButton) {
+			currentButton.remove();
+		}
+		if (!row.classList.contains(HOST_CLASS)) {
+			row.classList.add(HOST_CLASS);
+		}
 		const button = row.createEl('button', {
 			cls: BUTTON_CLASS,
 			attr: this.getButtonAttributes(action),
@@ -258,4 +269,3 @@ export class FileButtonController {
 		}
 	}
 }
-

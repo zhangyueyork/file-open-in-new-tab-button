@@ -14,12 +14,22 @@ const NOTICE_DURATION_MS = 5000;
 
 type FileAction = 'open-markdown-tab' | 'open-with-default-app';
 
+interface ExplorerRootState {
+	decoratedRow: HTMLElement | null;
+	focusedRow: HTMLElement | null;
+	hoveredRow: HTMLElement | null;
+	onFocusIn: EventListener;
+	onFocusOut: EventListener;
+	onPointerOut: EventListener;
+	onPointerOver: EventListener;
+}
+
 function isHtmlElement(element: Element): element is HTMLElement {
 	return element.namespaceURI === HTML_NAMESPACE;
 }
 
 export class FileButtonController {
-	private readonly observers = new Map<HTMLElement, MutationObserver>();
+	private readonly roots = new Map<HTMLElement, ExplorerRootState>();
 	private active = false;
 
 	constructor(
@@ -47,29 +57,17 @@ export class FileButtonController {
 				.map((leaf) => leaf.view.containerEl),
 		);
 
-		for (const [root, observer] of this.observers) {
+		for (const root of this.roots.keys()) {
 			if (!currentRoots.has(root) || !root.isConnected) {
-				observer.disconnect();
-				this.observers.delete(root);
+				this.detachRoot(root);
 			}
 		}
 
 		for (const root of currentRoots) {
-			this.decorateTree(root);
-			if (this.observers.has(root)) {
+			if (this.roots.has(root)) {
 				continue;
 			}
-
-			const observer = new MutationObserver((mutations) => {
-				this.handleMutations(mutations);
-			});
-			observer.observe(root, {
-				attributes: true,
-				attributeFilter: ['class', 'data-path'],
-				childList: true,
-				subtree: true,
-			});
-			this.observers.set(root, observer);
+			this.attachRoot(root);
 		}
 	}
 
@@ -78,60 +76,144 @@ export class FileButtonController {
 			return;
 		}
 
-		for (const root of this.observers.keys()) {
-			this.removeButtons(root);
-			this.decorateTree(root);
+		for (const root of this.roots.keys()) {
+			this.updateDecoratedRow(root);
 		}
 	}
 
 	stop(): void {
 		this.active = false;
-		for (const [root, observer] of this.observers) {
-			observer.disconnect();
-			this.removeButtons(root);
+		for (const root of Array.from(this.roots.keys())) {
+			this.detachRoot(root);
 		}
-
-		this.observers.clear();
 	}
 
-	private handleMutations(mutations: MutationRecord[]): void {
-		if (!this.active) {
+	private attachRoot(root: HTMLElement): void {
+		const state: ExplorerRootState = {
+			decoratedRow: null,
+			focusedRow: null,
+			hoveredRow: null,
+			onFocusIn: (event) => {
+				this.handleFocusIn(root, event as FocusEvent);
+			},
+			onFocusOut: (event) => {
+				this.handleFocusOut(root, event as FocusEvent);
+			},
+			onPointerOut: (event) => {
+				this.handlePointerOut(root, event as PointerEvent);
+			},
+			onPointerOver: (event) => {
+				this.handlePointerOver(root, event as PointerEvent);
+			},
+		};
+
+		root.addEventListener('focusin', state.onFocusIn);
+		root.addEventListener('focusout', state.onFocusOut);
+		root.addEventListener('pointerout', state.onPointerOut);
+		root.addEventListener('pointerover', state.onPointerOver);
+		this.roots.set(root, state);
+	}
+
+	private detachRoot(root: HTMLElement): void {
+		const state = this.roots.get(root);
+		if (!state) {
 			return;
 		}
 
-		for (const mutation of mutations) {
-			if (mutation.target.nodeType === Node.ELEMENT_NODE) {
-				this.reconcileClosestRow(mutation.target as HTMLElement);
-			}
-
-			for (const addedNode of Array.from(mutation.addedNodes)) {
-				if (addedNode.nodeType === Node.ELEMENT_NODE) {
-					this.decorateTree(addedNode as HTMLElement);
-				}
-			}
-		}
+		root.removeEventListener('focusin', state.onFocusIn);
+		root.removeEventListener('focusout', state.onFocusOut);
+		root.removeEventListener('pointerout', state.onPointerOut);
+		root.removeEventListener('pointerover', state.onPointerOver);
+		this.cleanupRow(state.decoratedRow);
+		this.removeButtons(root);
+		this.roots.delete(root);
 	}
 
-	private reconcileClosestRow(element: HTMLElement): void {
-		const row = element.matches(FILE_ROW_SELECTOR)
-			? element
-			: element.closest(FILE_ROW_SELECTOR);
-		if (row && isHtmlElement(row)) {
-			this.reconcileRow(row);
+	private handlePointerOver(root: HTMLElement, event: PointerEvent): void {
+		const state = this.roots.get(root);
+		const row = this.findFileRow(root, event.target);
+		if (!state || !row) {
+			return;
 		}
+
+		state.hoveredRow = row;
+		this.updateDecoratedRow(root);
 	}
 
-	private decorateTree(scope: HTMLElement): void {
-		if (scope.matches(FILE_ROW_SELECTOR)) {
-			this.reconcileRow(scope);
+	private handlePointerOut(root: HTMLElement, event: PointerEvent): void {
+		const state = this.roots.get(root);
+		const row = this.findFileRow(root, event.target);
+		if (!state || !row || state.hoveredRow !== row) {
+			return;
 		}
 
-		for (const row of Array.from(
-			scope.querySelectorAll(FILE_ROW_SELECTOR),
-		)) {
-			if (isHtmlElement(row)) {
-				this.reconcileRow(row);
-			}
+		if (event.relatedTarget instanceof Node && row.contains(event.relatedTarget)) {
+			return;
+		}
+
+		state.hoveredRow = null;
+		this.updateDecoratedRow(root);
+	}
+
+	private handleFocusIn(root: HTMLElement, event: FocusEvent): void {
+		const state = this.roots.get(root);
+		const row = this.findFileRow(root, event.target);
+		if (!state || !row) {
+			return;
+		}
+
+		state.focusedRow = row;
+		this.updateDecoratedRow(root);
+	}
+
+	private handleFocusOut(root: HTMLElement, event: FocusEvent): void {
+		const state = this.roots.get(root);
+		const row = this.findFileRow(root, event.target);
+		if (!state || !row || state.focusedRow !== row) {
+			return;
+		}
+
+		if (event.relatedTarget instanceof Node && row.contains(event.relatedTarget)) {
+			return;
+		}
+
+		state.focusedRow = null;
+		this.updateDecoratedRow(root);
+	}
+
+	private findFileRow(
+		root: HTMLElement,
+		target: EventTarget | null,
+	): HTMLElement | null {
+		if (!(target instanceof Element)) {
+			return null;
+		}
+
+		const row = target.closest(FILE_ROW_SELECTOR);
+		return row && root.contains(row) && isHtmlElement(row) ? row : null;
+	}
+
+	private updateDecoratedRow(root: HTMLElement): void {
+		const state = this.roots.get(root);
+		if (!state) {
+			return;
+		}
+
+		if (state.focusedRow && !root.contains(state.focusedRow)) {
+			state.focusedRow = null;
+		}
+		if (state.hoveredRow && !root.contains(state.hoveredRow)) {
+			state.hoveredRow = null;
+		}
+
+		const nextRow = state.focusedRow ?? state.hoveredRow;
+		if (state.decoratedRow && state.decoratedRow !== nextRow) {
+			this.cleanupRow(state.decoratedRow);
+		}
+
+		state.decoratedRow = nextRow;
+		if (nextRow) {
+			this.reconcileRow(nextRow);
 		}
 	}
 
@@ -266,6 +348,20 @@ export class FileButtonController {
 
 		for (const host of Array.from(root.querySelectorAll(`.${HOST_CLASS}`))) {
 			host.classList.remove(HOST_CLASS);
+		}
+	}
+
+	private cleanupRow(row: HTMLElement | null): void {
+		if (!row) {
+			return;
+		}
+
+		const button = row.querySelector(`:scope > .${BUTTON_CLASS}`);
+		if (button) {
+			button.remove();
+		}
+		if (row.classList.contains(HOST_CLASS)) {
+			row.classList.remove(HOST_CLASS);
 		}
 	}
 }

@@ -50,6 +50,16 @@ function createFileRow(path?: string): HTMLElement {
 	return row;
 }
 
+function hoverRow(row: HTMLElement): void {
+	row.dispatchEvent(new PointerEvent('pointerover', { bubbles: true }));
+}
+
+function leaveRow(row: HTMLElement, relatedTarget: EventTarget): void {
+	row.dispatchEvent(
+		new PointerEvent('pointerout', { bubbles: true, relatedTarget }),
+	);
+}
+
 function createApp(root: HTMLElement, files: TFile[]): App {
 	const filesByPath = new Map(files.map((file) => [file.path, file]));
 	return {
@@ -87,6 +97,7 @@ describe('FileButtonController', () => {
 		const controller = new FileButtonController(app, () => DEFAULT_SETTINGS);
 
 		controller.start();
+		hoverRow(row);
 		const button = row.querySelector<HTMLButtonElement>(
 			'.file-open-action-button',
 		);
@@ -101,6 +112,7 @@ describe('FileButtonController', () => {
 			);
 		});
 		expect(rowClick).not.toHaveBeenCalled();
+		controller.stop();
 	});
 
 	it('adds only enabled attachment buttons', async () => {
@@ -120,6 +132,7 @@ describe('FileButtonController', () => {
 		const controller = new FileButtonController(app, () => settings);
 
 		controller.start();
+		hoverRow(pdfRow);
 		expect(pdfRow.querySelector('.file-open-action-button')).not.toBeNull();
 		expect(excelRow.querySelector('.file-open-action-button')).toBeNull();
 
@@ -127,33 +140,10 @@ describe('FileButtonController', () => {
 		await vi.waitFor(() => {
 			expect(openExternalMock).toHaveBeenCalledWith(app, 'files/report.pdf');
 		});
-	});
-
-	it('does not rewrite a missing host class for unsupported rows', () => {
-		const root = document.createElement('div');
-		const row = createFileRow('files/data.xlsx');
-		root.append(row);
-		document.body.append(root);
-		const controller = new FileButtonController(
-			createApp(root, [new TFile('files/data.xlsx')]),
-			() => DEFAULT_SETTINGS,
-		);
-		controller.start();
-		const tokenListPrototype = Object.getPrototypeOf(
-			row.classList,
-		) as DOMTokenList;
-		const removeSpy = vi
-			.spyOn(tokenListPrototype, 'remove')
-			.mockImplementation(() => undefined);
-
-		controller.refreshButtons();
-
-		expect(removeSpy).not.toHaveBeenCalled();
-		removeSpy.mockRestore();
 		controller.stop();
 	});
 
-	it('restores a missing host class once without replacing the button', async () => {
+	it('does no startup decoration and removes the button after hover', () => {
 		const root = document.createElement('div');
 		const row = createFileRow('notes/example.md');
 		root.append(row);
@@ -163,18 +153,39 @@ describe('FileButtonController', () => {
 			() => DEFAULT_SETTINGS,
 		);
 		controller.start();
-		const button = row.querySelector('.file-open-action-button');
 
-		row.classList.remove('file-open-action-button-host');
+		expect(row.querySelector('.file-open-action-button')).toBeNull();
+		hoverRow(row);
+		expect(row.querySelector('.file-open-action-button')).not.toBeNull();
+		leaveRow(row, root);
 
-		await vi.waitFor(() => {
-			expect(row.classList.contains('file-open-action-button-host')).toBe(true);
-		});
-		expect(row.querySelector('.file-open-action-button')).toBe(button);
+		expect(row.querySelector('.file-open-action-button')).toBeNull();
+		expect(row.classList.contains('file-open-action-button-host')).toBe(false);
 		controller.stop();
 	});
 
-	it('decorates rows after delayed path assignment', async () => {
+	it('supports keyboard focus without predecorating the row', () => {
+		const root = document.createElement('div');
+		const row = createFileRow('notes/example.md');
+		root.append(row);
+		document.body.append(root);
+		const controller = new FileButtonController(
+			createApp(root, [new TFile('notes/example.md')]),
+			() => DEFAULT_SETTINGS,
+		);
+		controller.start();
+
+		row.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
+		expect(row.querySelector('.file-open-action-button')).not.toBeNull();
+		row.dispatchEvent(
+			new FocusEvent('focusout', { bubbles: true, relatedTarget: root }),
+		);
+
+		expect(row.querySelector('.file-open-action-button')).toBeNull();
+		controller.stop();
+	});
+
+	it('uses a path assigned before the first hover', () => {
 		const root = document.createElement('div');
 		const row = createFileRow();
 		root.append(row);
@@ -184,13 +195,13 @@ describe('FileButtonController', () => {
 		controller.start();
 
 		row.dataset.path = 'notes/delayed.md';
+		hoverRow(row);
 
-		await vi.waitFor(() => {
-			expect(row.querySelector('.file-open-action-button')).not.toBeNull();
-		});
+		expect(row.querySelector('.file-open-action-button')).not.toBeNull();
+		controller.stop();
 	});
 
-	it('restores a button removed by a row rerender and cleans up on stop', async () => {
+	it('restores a removed button on the next pointer event and cleans up', () => {
 		const root = document.createElement('div');
 		const row = createFileRow('notes/example.md');
 		root.append(row);
@@ -200,16 +211,47 @@ describe('FileButtonController', () => {
 			() => DEFAULT_SETTINGS,
 		);
 		controller.start();
+		hoverRow(row);
 
 		row.querySelector('.file-open-action-button')?.remove();
-		row.append(document.createElement('span'));
+		const rerenderedContent = document.createElement('span');
+		row.append(rerenderedContent);
+		rerenderedContent.dispatchEvent(
+			new PointerEvent('pointerover', {
+				bubbles: true,
+				relatedTarget: row,
+			}),
+		);
 
-		await vi.waitFor(() => {
-			expect(row.querySelector('.file-open-action-button')).not.toBeNull();
-		});
+		expect(row.querySelector('.file-open-action-button')).not.toBeNull();
 
 		controller.stop();
 		expect(row.querySelector('.file-open-action-button')).toBeNull();
 		expect(row.classList.contains('file-open-action-button-host')).toBe(false);
+	});
+
+	it('does not scan a 934-row tree and decorates only the hovered row', () => {
+		const root = document.createElement('div');
+		const files = Array.from({ length: 934 }, (_, index) =>
+			new TFile(
+				index < 476
+					? `notes/note-${index}.md`
+					: `files/attachment-${index}.xlsx`,
+			),
+		);
+		const rows = files.map((file) => createFileRow(file.path));
+		root.append(...rows);
+		document.body.append(root);
+		const app = createApp(root, files);
+		const controller = new FileButtonController(app, () => DEFAULT_SETTINGS);
+
+		controller.start();
+
+		expect(app.vault.getAbstractFileByPath).not.toHaveBeenCalled();
+		expect(root.querySelectorAll('.file-open-action-button')).toHaveLength(0);
+		hoverRow(rows[475] as HTMLElement);
+		expect(root.querySelectorAll('.file-open-action-button')).toHaveLength(1);
+		expect(app.vault.getAbstractFileByPath).toHaveBeenCalledOnce();
+		controller.stop();
 	});
 });

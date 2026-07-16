@@ -97,3 +97,27 @@ Add regression coverage that spies on `DOMTokenList.remove` during a settings re
 | Use guarded, idempotent class writes | Pause and reconnect observers | Fixes the root cause with fewer moving parts and no observation gap. |
 | Keep class observation | Observe only child additions and `data-path` | Preserves recovery for delayed class assignment and theme/plugin rerenders. |
 | Add focused mutation regression tests | Add timing, debounce, or full-tree stress logic | Directly covers the failure without introducing unrelated complexity. |
+
+## v1.0.1 startup stability redesign
+
+### Evidence and revised understanding
+
+- Obsidian still froze with v1.0.1 while no settings data existed, so attachment actions were disabled.
+- Disabling the plugin immediately restored normal startup and a populated file explorer.
+- The remaining startup path scanned roughly 934 file rows and injected actions into about 476 Markdown rows.
+- The observer also watched all descendant child and class changes, creating excessive coupling with Obsidian's dynamic file tree.
+
+### Final design
+
+Replace startup decoration and `MutationObserver` with event delegation on each file explorer root. The plugin registers `pointerover`, `pointerout`, `focusin`, and `focusout` listeners only. A root owns at most one decorated row: the focused row when present, otherwise the hovered row. Leaving the row removes its button and host class.
+
+No file rows are queried or modified during startup. Dynamic, renamed, and rerendered rows require no observer because the next pointer or focus event resolves the current row and path. Settings changes reconcile only the currently active row. Layout changes attach or detach the four root listeners without scanning descendants.
+
+### Decision log
+
+| Decision | Alternatives | Reason |
+| --- | --- | --- |
+| Decorate only the hovered or focused row | Predecorate every supported file | Matches the requested hover behavior and keeps startup work constant. |
+| Use delegated root events | Observe the full file tree | Automatically handles dynamic rows without mutation feedback or bulk processing. |
+| Keep at most one button per explorer root | Retain hidden buttons on every row | Minimizes DOM size and isolates layout effects. |
+| Reconcile settings on the active row only | Rescan the tree after each setting change | New rows naturally use current settings on their next interaction. |

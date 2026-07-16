@@ -61,8 +61,13 @@ export class FileOpenButtonSettingTab extends PluginSettingTab {
 		);
 		this.addAttachmentToggle(
 			'图片',
-			'支持 PNG、JPG、GIF、SVG、WebP 等常见图片。',
+			'支持 PNG、JPG、GIF、WebP 等常见图片（不含 SVG）。',
 			'enableImages',
+		);
+		this.addAttachmentToggle(
+			'SVG',
+			'为 SVG 文件显示“使用默认应用打开”按钮。',
+			'enableSvg',
 		);
 		this.addAttachmentToggle(
 			'音频',
@@ -79,7 +84,12 @@ export class FileOpenButtonSettingTab extends PluginSettingTab {
 	private addAttachmentToggle(
 		name: string,
 		description: string,
-		key: 'enablePdf' | 'enableImages' | 'enableAudio' | 'enableVideo',
+		key:
+			| 'enablePdf'
+			| 'enableImages'
+			| 'enableSvg'
+			| 'enableAudio'
+			| 'enableVideo',
 	): void {
 		new Setting(this.containerEl)
 			.setName(name)

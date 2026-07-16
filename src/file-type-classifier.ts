@@ -7,7 +7,6 @@ const IMAGE_EXTENSIONS = new Set([
 	'jpeg',
 	'jpg',
 	'png',
-	'svg',
 	'webp',
 ]);
 const AUDIO_EXTENSIONS = new Set(['flac', 'm4a', 'mp3', 'ogg', 'wav']);
@@ -25,6 +24,9 @@ export function shouldShowExternalOpenButton(
 	if (normalizedExtension === 'pdf') {
 		return settings.enablePdf;
 	}
+	if (normalizedExtension === 'svg') {
+		return settings.enableSvg;
+	}
 
 	if (IMAGE_EXTENSIONS.has(normalizedExtension)) {
 		return settings.enableImages;
@@ -38,4 +40,3 @@ export function shouldShowExternalOpenButton(
 		VIDEO_EXTENSIONS.has(normalizedExtension) && settings.enableVideo
 	);
 }
-

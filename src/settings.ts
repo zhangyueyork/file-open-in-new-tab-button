@@ -4,6 +4,7 @@ export interface FileOpenButtonSettings {
 	enableExternalOpen: boolean;
 	enablePdf: boolean;
 	enableImages: boolean;
+	enableSvg: boolean;
 	enableAudio: boolean;
 	enableVideo: boolean;
 }
@@ -14,7 +15,7 @@ export const DEFAULT_SETTINGS: FileOpenButtonSettings = {
 	enableExternalOpen: false,
 	enablePdf: true,
 	enableImages: true,
+	enableSvg: true,
 	enableAudio: false,
 	enableVideo: false,
 };
-

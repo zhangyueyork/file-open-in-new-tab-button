@@ -121,3 +121,32 @@ No file rows are queried or modified during startup. Dynamic, renamed, and reren
 | Use delegated root events | Observe the full file tree | Automatically handles dynamic rows without mutation feedback or bulk processing. |
 | Keep at most one button per explorer root | Retain hidden buttons on every row | Minimizes DOM size and isolates layout effects. |
 | Reconcile settings on the active row only | Rescan the tree after each setting change | New rows naturally use current settings on their next interaction. |
+
+## Hover layout stability and SVG setting
+
+### Understanding summary
+
+- The hover-only button must not change the file row's height in compact themes such as Blue Topaz.
+- SVG default-application actions need an independent setting instead of following the image category.
+- The new SVG setting defaults to enabled so existing users keep the current behavior after upgrading.
+- Event delegation and on-demand decoration remain unchanged; no startup scanning or mutation observation is reintroduced.
+- The change adds no network access and does not read file contents.
+
+### Chosen approach
+
+Position the action button absolutely inside the active file row and reserve only horizontal space in the title content. This removes the fixed 22 px button from normal layout, so it cannot increase row height. Keep the existing hover/focus lifecycle and accessibility labels.
+
+Remove `svg` from the image extension set, add an explicit `enableSvg` setting, and classify SVG before other image formats. Existing saved data is migrated by merging it with the default settings, which supplies `enableSvg: true` when the key is absent.
+
+Alternatives considered:
+
+1. Reduce the inline button to match the smallest known theme row. Rejected because another compact theme could still be shorter and reproduce the jump.
+2. Render a floating button outside the file row. Rejected because positioning and cleanup would become more fragile during scrolling and tree rerenders.
+
+### Decision log
+
+| Decision | Alternatives | Reason |
+| --- | --- | --- |
+| Absolutely position the action button | Keep a smaller inline flex item | Guarantees the button cannot participate in row height calculation. |
+| Reserve title space with inline-end padding | Let the button overlap long names | Preserves readability without changing vertical geometry. |
+| Add `enableSvg`, default enabled | Keep SVG under images; default disabled | Gives the requested independent control while preserving upgrade behavior. |
